@@ -19,6 +19,26 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 /// Besitzt die WKWebView, verbindet sie mit dem Standort und kümmert sich um Dialoge und Fehler.
 @MainActor
 final class BrowserController: NSObject, ObservableObject {
+    private static let noZoomSource = #"""
+    (function () {
+      function fix() {
+        var m = document.querySelector('meta[name="viewport"]');
+        var v = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+        if (m) { m.setAttribute('content', v); }
+        else if (document.head) {
+          m = document.createElement('meta'); m.name = 'viewport'; m.content = v; document.head.appendChild(m);
+        }
+        if (!document.getElementById('nomad-nozoom')) {
+          var st = document.createElement('style'); st.id = 'nomad-nozoom';
+          st.textContent = 'html,body,a,button,input,select,textarea,label,summary{touch-action:manipulation}';
+          (document.head || document.documentElement).appendChild(st);
+        }
+      }
+      fix();
+      document.addEventListener('DOMContentLoaded', fix);
+    })();
+    """#
+
     let webView: WKWebView
     let location = LocationBridge()
 
@@ -45,6 +65,9 @@ final class BrowserController: NSObject, ObservableObject {
         userContent.addUserScript(
             WKUserScript(source: ThemeSync.source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         )
+        userContent.addUserScript(
+            WKUserScript(source: BrowserController.noZoomSource, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
         config.userContentController = userContent
 
         webView = WKWebView(frame: .zero, configuration: config)
@@ -56,6 +79,10 @@ final class BrowserController: NSObject, ObservableObject {
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
+        // Seiten-Zoom aus (Pinch und Doppeltipp); Karten-Gesten laufen über JavaScript und bleiben
+        webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        webView.scrollView.minimumZoomScale = 1
+        webView.scrollView.maximumZoomScale = 1
         webView.isInspectable = true
 
         location.onFix = { [weak self] json in

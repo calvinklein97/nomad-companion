@@ -25,6 +25,9 @@ final class BrowserController: NSObject, ObservableObject {
     @Published var loadError: String?
     @Published var isLoading = false
     @Published var currentURL = ""
+    /// Farbe der Seite hinter der Statusleiste (aus dem Nomad-Theme) und ob sie dunkel ist
+    @Published var topColor = Color(red: 14 / 255, green: 17 / 255, blue: 22 / 255)
+    @Published var topIsDark = true
 
     private(set) var homeURL: URL?
 
@@ -39,12 +42,16 @@ final class BrowserController: NSObject, ObservableObject {
         userContent.addUserScript(
             WKUserScript(source: GeoShim.source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         )
+        userContent.addUserScript(
+            WKUserScript(source: ThemeSync.source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
         config.userContentController = userContent
 
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
 
         userContent.add(WeakScriptHandler(self), name: "nomadGeo")
+        userContent.add(WeakScriptHandler(self), name: "nomadTheme")
 
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -131,6 +138,16 @@ final class BrowserController: NSObject, ObservableObject {
 
 extension BrowserController: WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "nomadTheme" {
+            if let body = message.body as? [String: Any],
+               let rgb = body["rgb"] as? [Double], rgb.count >= 3 {
+                let r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255
+                topColor = Color(red: r, green: g, blue: b)
+                topIsDark = (0.299 * r + 0.587 * g + 0.114 * b) < 0.5
+                webView.underPageBackgroundColor = UIColor(red: r, green: g, blue: b, alpha: 1)
+            }
+            return
+        }
         guard message.name == "nomadGeo",
               let body = message.body as? [String: Any],
               let cmd = body["cmd"] as? String else { return }

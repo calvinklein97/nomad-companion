@@ -16,7 +16,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            Color(.systemBackground).ignoresSafeArea()
+            browser.topColor.ignoresSafeArea()
 
             WebViewContainer(webView: browser.webView)
                 .ignoresSafeArea(.container, edges: .bottom)
@@ -29,6 +29,7 @@ struct ContentView: View {
 
             menuButton
         }
+        .preferredColorScheme(browser.topIsDark ? .dark : .light)
         .onAppear { browser.load(baseURL) }
         .sheet(isPresented: $showSettings) {
             SettingsView(baseURL: $baseURL) { browser.load(baseURL) }

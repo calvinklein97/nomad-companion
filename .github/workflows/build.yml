@@ -1,0 +1,61 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+
+      - name: Xcode-Projekt erzeugen
+        run: xcodegen generate
+
+      - name: Bauen (ohne Signatur)
+        run: |
+          xcodebuild \
+            -project NomadCompanion.xcodeproj \
+            -scheme NomadCompanion \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: IPA packen
+        run: |
+          APP=$(find build/Build/Products -name "NomadCompanion.app" -maxdepth 3 | head -n 1)
+          echo "App: $APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr NomadCompanion.ipa Payload
+          ls -lh NomadCompanion.ipa
+
+      - name: Als Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: NomadCompanion-unsigned-ipa
+          path: NomadCompanion.ipa
+
+      - name: Release "latest" aktualisieren (für direkten Download auf dem iPhone)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag -y || true
+          gh release create latest NomadCompanion.ipa \
+            --title "Neueste Version (unsigniert)" \
+            --notes "Automatisch gebaut aus Commit ${GITHUB_SHA::7}. Unsigniert, muss vor dem Installieren signiert werden." \
+            --prerelease

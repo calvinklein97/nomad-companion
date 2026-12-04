@@ -9,7 +9,7 @@ struct WebViewContainer: UIViewRepresentable {
 }
 
 struct ContentView: View {
-    @StateObject private var browser = BrowserController()
+    @ObservedObject var browser: BrowserController
     @AppStorage("baseURL") private var baseURL = "http://192.168.4.1"
     @State private var showSettings = false
     @State private var showDebug = false
@@ -29,7 +29,6 @@ struct ContentView: View {
 
             menuButton
         }
-        .preferredColorScheme(browser.topIsDark ? .dark : .light)
         .onAppear { browser.load(baseURL) }
         .sheet(isPresented: $showSettings) {
             SettingsView(baseURL: $baseURL) { browser.load(baseURL) }

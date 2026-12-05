@@ -19,8 +19,39 @@ enum ThemeSync {
         return a > 0.5 ? [p[0], p[1], p[2]] : null;
       }
 
+      // die Akzentfarbe des aktiven Themes (hell und dunkel haben je eine eigene)
+      function accent() {
+        try {
+          var t = document.createElement('div');
+          t.style.cssText = 'position:absolute;width:0;height:0;background:var(--primary)';
+          (document.body || document.documentElement).appendChild(t);
+          var c = solid(getComputedStyle(t).backgroundColor);
+          t.remove();
+          return c;
+        } catch (e) { return null; }
+      }
+
+      // Farbe direkt unter der Statusleiste: das oberste Element am oberen Seitenrand, das
+      // eine eigene Farbe hat (bei den meisten Nomad-Seiten die Kopfleiste). Hat es nur einen
+      // Verlauf oder ein Bild, nehmen wir die Akzentfarbe des Themes.
+      function pickTop() {
+        if (!document.elementsFromPoint) return null;
+        var xs = [0.5, 0.2, 0.8];
+        for (var i = 0; i < xs.length; i++) {
+          var els = document.elementsFromPoint(Math.max(1, window.innerWidth * xs[i]), 2);
+          for (var j = 0; j < els.length; j++) {
+            var cs = getComputedStyle(els[j]);
+            var c = solid(cs.backgroundColor);
+            if (c) return c;
+            if (cs.backgroundImage && cs.backgroundImage !== 'none') return accent();
+          }
+        }
+        return null;
+      }
+
       function pick() {
-        var c = null;
+        var c = pickTop();
+        if (c) return c;
         try {
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
@@ -56,7 +87,9 @@ enum ThemeSync {
         };
         if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
       } catch (e) {}
-      setInterval(send, 1500);   // fängt Theme-Wechsel per Stylesheet ab
+      window.addEventListener('scroll', send, { passive: true });
+      window.addEventListener('resize', send);
+      setInterval(send, 800);    // fängt Theme-Wechsel per Stylesheet ab
       send();
     })();
     """#

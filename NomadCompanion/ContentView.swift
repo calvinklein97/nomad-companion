@@ -35,6 +35,10 @@ struct ContentView: View {
 
             menuButton
         }
+        // nicht der Tastatur ausweichen: sonst schiebt SwiftUI das Webfenster auf den Platz
+        // darüber zusammen und unter der Tastatur liegt nur die Hintergrundfläche. So legt sich
+        // die Tastatur wie in Safari über die Seite, WebKit schiebt das Eingabefeld selbst hoch.
+        .ignoresSafeArea(.keyboard)
         .onAppear { browser.load(baseURL) }
         .sheet(isPresented: $showSettings) {
             SettingsView(baseURL: $baseURL) { browser.load(baseURL) }

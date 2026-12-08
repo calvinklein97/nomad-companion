@@ -16,7 +16,13 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            browser.topColor.ignoresSafeArea()
+            // oben die Farbe der Kopfleiste (Statusleiste), unten die des Seitenhintergrunds
+            // (Home-Balken). Die Seite selbst endet weiter über dem Home-Balken.
+            VStack(spacing: 0) {
+                browser.topColor.frame(maxHeight: .infinity)
+                browser.bottomColor.frame(maxHeight: .infinity)
+            }
+            .ignoresSafeArea()
 
             WebViewContainer(webView: browser.webView)
                 .ignoresSafeArea(.container, edges: .bottom)

@@ -1,8 +1,9 @@
 import Foundation
 
-/// Liest die Hintergrundfarbe der Nomad-Seite aus und meldet sie an die App.
-/// Die App färbt damit den Bereich hinter der Statusleiste und wählt hellen oder
-/// dunklen Statusleisten-Text. Wechselt man das Theme im Nomad, zieht die Farbe nach.
+/// Liest die Farben der Nomad-Seite aus und meldet sie an die App: oben (hinter der
+/// Statusleiste, meist die Kopfleiste) und unten (hinter dem Home-Balken, meist der
+/// Seitenhintergrund). Die App färbt damit beide Ränder und wählt hellen oder dunklen
+/// Statusleisten-Text. Wechselt man das Theme im Nomad, ziehen die Farben nach.
 enum ThemeSync {
     static let source: String = #"""
     (function () {
@@ -34,11 +35,11 @@ enum ThemeSync {
       // Farbe direkt unter der Statusleiste: das oberste Element am oberen Seitenrand, das
       // eine eigene Farbe hat (bei den meisten Nomad-Seiten die Kopfleiste). Hat es nur einen
       // Verlauf oder ein Bild, nehmen wir die Akzentfarbe des Themes.
-      function pickTop() {
+      function pickAt(y) {
         if (!document.elementsFromPoint) return null;
         var xs = [0.5, 0.2, 0.8];
         for (var i = 0; i < xs.length; i++) {
-          var els = document.elementsFromPoint(Math.max(1, window.innerWidth * xs[i]), 2);
+          var els = document.elementsFromPoint(Math.max(1, window.innerWidth * xs[i]), y);
           for (var j = 0; j < els.length; j++) {
             var cs = getComputedStyle(els[j]);
             var c = solid(cs.backgroundColor);
@@ -47,6 +48,17 @@ enum ThemeSync {
           }
         }
         return null;
+      }
+
+      function pickTop() { return pickAt(2); }
+
+      // Farbe am unteren Rand: das unterste sichtbare Element mit eigener Farbe, sonst der
+      // Seitenhintergrund (nicht die Kopfleiste)
+      function pickBottom() {
+        var c = pickAt(Math.max(1, window.innerHeight - 2));
+        if (!c && document.body) c = solid(getComputedStyle(document.body).backgroundColor);
+        if (!c) c = solid(getComputedStyle(document.documentElement).backgroundColor);
+        return c;
       }
 
       function pick() {
@@ -70,10 +82,11 @@ enum ThemeSync {
       function send() {
         var c = pick();
         if (!c) return;
-        var s = c.map(Math.round).join(',');
+        var b = pickBottom() || c;
+        var s = c.map(Math.round).join(',') + '|' + b.map(Math.round).join(',');
         if (s === lastSent) return;
         lastSent = s;
-        try { window.webkit.messageHandlers.nomadTheme.postMessage({ rgb: c }); } catch (e) {}
+        try { window.webkit.messageHandlers.nomadTheme.postMessage({ rgb: c, bottom: b }); } catch (e) {}
       }
 
       document.addEventListener('DOMContentLoaded', send);

@@ -48,6 +48,8 @@ final class BrowserController: NSObject, ObservableObject {
     /// Farbe der Seite hinter der Statusleiste (aus dem Nomad-Theme) und ob sie dunkel ist
     @Published var topColor = Color(red: 14 / 255, green: 17 / 255, blue: 22 / 255)
     @Published var topIsDark = true
+    /// Farbe der Seite hinter dem Home-Balken (meist der Seitenhintergrund, nicht die Kopfleiste)
+    @Published var bottomColor = Color(red: 14 / 255, green: 17 / 255, blue: 22 / 255)
 
     private(set) var homeURL: URL?
 
@@ -171,7 +173,13 @@ extension BrowserController: WKScriptMessageHandler {
                 let r = rgb[0] / 255, g = rgb[1] / 255, b = rgb[2] / 255
                 topColor = Color(red: r, green: g, blue: b)
                 topIsDark = (0.299 * r + 0.587 * g + 0.114 * b) < 0.5
-                webView.underPageBackgroundColor = UIColor(red: r, green: g, blue: b, alpha: 1)
+                // unten eigene Farbe; ältere Skriptstände ohne "bottom" nehmen die obere
+                var bottom = rgb
+                if let b = body["bottom"] as? [Double], b.count >= 3 { bottom = b }
+                let br = bottom[0] / 255, bg = bottom[1] / 255, bb = bottom[2] / 255
+                bottomColor = Color(red: br, green: bg, blue: bb)
+                // die Fläche unter der Seite (Streifen am Home-Balken, Nachziehen beim Scrollen)
+                webView.underPageBackgroundColor = UIColor(red: br, green: bg, blue: bb, alpha: 1)
             }
             return
         }

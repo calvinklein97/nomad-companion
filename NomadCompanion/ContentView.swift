@@ -24,8 +24,12 @@ struct ContentView: View {
             }
             .ignoresSafeArea()
 
+            // unten unter den Home-Balken (.container) und nicht der Tastatur ausweichen
+            // (.keyboard): sonst staucht SwiftUI das Webfenster auf den Platz über der Tastatur
+            // und darunter liegt nur die Hintergrundfläche. So legt sich die Tastatur wie in
+            // Safari über die Seite, WebKit schiebt das Eingabefeld selbst hoch.
             WebViewContainer(webView: browser.webView)
-                .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea(.all, edges: .bottom)
 
             if let error = browser.loadError {
                 ErrorOverlay(message: error, address: baseURL,
@@ -35,10 +39,6 @@ struct ContentView: View {
 
             menuButton
         }
-        // nicht der Tastatur ausweichen: sonst schiebt SwiftUI das Webfenster auf den Platz
-        // darüber zusammen und unter der Tastatur liegt nur die Hintergrundfläche. So legt sich
-        // die Tastatur wie in Safari über die Seite, WebKit schiebt das Eingabefeld selbst hoch.
-        .ignoresSafeArea(.keyboard)
         .onAppear { browser.load(baseURL) }
         .sheet(isPresented: $showSettings) {
             SettingsView(baseURL: $baseURL) { browser.load(baseURL) }

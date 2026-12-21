@@ -16,20 +16,14 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            // oben die Farbe der Kopfleiste (Statusleiste), unten die des Seitenhintergrunds
-            // (Home-Balken). Die Seite selbst endet weiter über dem Home-Balken.
-            VStack(spacing: 0) {
-                browser.topColor.frame(maxHeight: .infinity)
-                browser.bottomColor.frame(maxHeight: .infinity)
-            }
-            .ignoresSafeArea()
+            // nur sichtbar, solange die Seite noch nichts gezeichnet hat
+            browser.bottomColor.ignoresSafeArea()
 
-            // unten unter den Home-Balken (.container) und nicht der Tastatur ausweichen
-            // (.keyboard): sonst staucht SwiftUI das Webfenster auf den Platz über der Tastatur
-            // und darunter liegt nur die Hintergrundfläche. So legt sich die Tastatur wie in
-            // Safari über die Seite, WebKit schiebt das Eingabefeld selbst hoch.
+            // über das ganze Display; den Abstand zu Dynamic Island und Home-Balken macht
+            // SafeArea in der Seite. .ignoresSafeArea() schließt die Tastatur ein: SwiftUI
+            // staucht das Webfenster nicht, WebKit schiebt das Eingabefeld selbst hoch.
             WebViewContainer(webView: browser.webView)
-                .ignoresSafeArea(.all, edges: .bottom)
+                .ignoresSafeArea()
 
             if let error = browser.loadError {
                 ErrorOverlay(message: error, address: baseURL,

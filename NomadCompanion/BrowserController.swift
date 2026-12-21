@@ -23,7 +23,7 @@ final class BrowserController: NSObject, ObservableObject {
     (function () {
       function fix() {
         var m = document.querySelector('meta[name="viewport"]');
-        var v = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no';
+        var v = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
         if (m) { m.setAttribute('content', v); }
         else if (document.head) {
           m = document.createElement('meta'); m.name = 'viewport'; m.content = v; document.head.appendChild(m);
@@ -70,6 +70,9 @@ final class BrowserController: NSObject, ObservableObject {
         userContent.addUserScript(
             WKUserScript(source: BrowserController.noZoomSource, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
         )
+        userContent.addUserScript(
+            WKUserScript(source: SafeArea.source, injectionTime: .atDocumentEnd, forMainFrameOnly: true)
+        )
         config.userContentController = userContent
 
         webView = WKWebView(frame: .zero, configuration: config)
@@ -86,6 +89,8 @@ final class BrowserController: NSObject, ObservableObject {
         webView.scrollView.minimumZoomScale = 1
         webView.scrollView.maximumZoomScale = 1
         webView.isInspectable = true
+        // Ränder regelt die Seite selbst (viewport-fit=cover + SafeArea), sonst doppelt
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
 
         location.onFix = { [weak self] json in
             self?.webView.evaluateJavaScript("window.__nomadGeoFix && window.__nomadGeoFix(\(json));", completionHandler: nil)
